@@ -16,8 +16,8 @@ project whenever you want a blank workspace.
 
 The repository also includes **`taiwan-plate.html`**, a Taiwan license-plate
 keychain generator that previews all 36 official-specification 2012 glyphs
-and builds six complete OpenSCAD models in the browser: three 1992-style
-plate layouts and three new-style (新式, 2012+, 3-4) layouts. Every layout
+and builds seven complete OpenSCAD models in the browser: three 1992-style
+plate layouts and four new-style layouts (新式, 2012 onward). Every layout
 uses the same 2012 glyph set under `taiwan-glyphs/`.
 
 ## Features (the editor, `index.html`)
@@ -68,17 +68,18 @@ uses the same 2012 glyph set under `taiwan-glyphs/`.
   motorcycle 260×150 2-2), generated in the browser from the traces with
   all glyph modules embedded (`taiwan-plates.js`; geometry in its
   `SPECS` table).
-- Each plate-number Customizer dropdown includes the 36 standard characters,
-  `-`, and `空`. The selectable `-` is a centered square whose final size
-  matches that model's fixed separator (9×9 or 10×10, with the same 3-unit
-  depth).
-- One-click downloads of the three new-style (新式, 2012+, the 3-4
-  seven-character layout) plate models (car 380×160, motorcycle 260×140,
-  large heavy motorcycle 300×150 with red/yellow plate selection), built
-  from the same 2012 glyph traces on the new-style base: raised rim with recessed
-  face, three plum-blossom anti-counterfeit marks (two recessed, one
-  raised), round-ended screw slots and keychain hole (geometry in the
-  `SPECS_2012` table).
+- Every position in every model offers A–Z, 0–9, `-`, and `空` (blank).
+  The selectable `-` renders a centered square (9×9 or 10×10, with a
+  3-unit depth before scaling).
+- New-style models include the 3-4 car (380×160 mm), motorcycle (260×140 mm),
+  and large heavy motorcycle (300×150 mm, red/yellow selection), plus the
+  2022 micro electric two-wheeler (220×120 mm, green on white). It defaults
+  to two letters followed by five digits and has no fixed separator.
+  All four models share the raised rim,
+  recessed face, three plum-blossom marks, round-ended screw slots, and keychain
+  hole (geometry in `SPECS_2012`). The micro electric two-wheeler's hole and
+  character dimensions are estimated from the published illustration.
+  [Changhua Motor Vehicles Office report](https://sces.chc.edu.tw/storage/074633/posts/2885/files/1120707%E5%BD%B0%E5%8C%96%E7%9B%A3%E7%90%86%E7%AB%99%E5%BE%AE%E9%9B%BB%E8%BB%8A%E5%B0%88%E9%A1%8C%E5%A0%B1%E5%91%8A2.pdf#page=5)
 - The `//` header comment block at the top of each file (author, link, and
   license) is editable, one comment per line; the original text is the
   default template. Generated plate models default to
@@ -159,10 +160,10 @@ Everything is native ES modules; `package.json` only sets
   shared 2012 traces.
 - `taiwan-1992/output/` — the three pre-generated 1992-layout plate models;
   their embedded character modules are the 2012 glyphs.
-- `taiwan-2012/output/` — the three pre-generated new-style plate models.
+- `taiwan-2012/output/` — the four pre-generated new-style plate models.
 - `tools/build_taiwan_glyphs.mjs` — regenerates `taiwan-glyphs/traces.json`
   and all per-glyph outputs from `taiwan-glyphs/source/`.
-- `tools/build_taiwan_plates.mjs` — regenerates all six plate models under
+- `tools/build_taiwan_plates.mjs` — regenerates all seven plate models under
   `taiwan-1992/output/` and `taiwan-2012/output/` from
   `taiwan-glyphs/traces.json` (same output as the `taiwan-plate.html`
   downloads):
@@ -191,7 +192,7 @@ Everything is native ES modules; `package.json` only sets
   is centered on the origin, sized in mm as configured.
 - **Plate keychain models**: open in OpenSCAD and use the Customizer to set
   the plate number, colors, offsets, and size multiplier — the default 0.15
-  is keychain size (~4–5 cm wide); 1 is a full-size plate.
+  is keychain size (3.3–5.7 cm wide); 1 is a full-size plate.
 
 ## License & source material
 

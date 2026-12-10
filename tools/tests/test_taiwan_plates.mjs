@@ -28,6 +28,7 @@ const cases = [
 ];
 
 let fail = 0;
+const microPlateFilename = "taiwan 2022 license plate(micro electric two-wheeler).scad";
 
 if (Plates.DEFAULT_HEADER.includes("License: CC-Attribution-ShareAlike")) {
   console.log("PASS default model license is CC-Attribution-ShareAlike");
@@ -44,10 +45,37 @@ if (Plates.DEFAULT_HEADER.includes("License: CC-Attribution-ShareAlike")) {
     "square([dot_w / glyph_scale, dot_h / glyph_scale], center = true);",
   ];
   if (outputs.every((out) => sharedChecks.every((text) => out.includes(text)))) {
-    console.log("PASS dash matches each plate's fixed separator size");
+    console.log("PASS each plate has a selectable dash at its configured size");
   } else {
     fail += 1;
-    console.log("FAIL dash does not match each plate's fixed separator size");
+    console.log("FAIL selectable dash is missing or incorrectly scaled");
+  }
+}
+
+// The micro electric model keeps the shared dropdowns and has no fixed separator.
+{
+  const spec = Plates.SPECS_2012.find(({ filename }) => filename === microPlateFilename);
+  const out = spec ? Plates.buildPlateScad(spec, traces, opts) : "";
+  const selections = [...out.matchAll(/^plate_number_\d = "(.)"; \/\/ (\[.*\])$/gm)];
+  const expectedOptions = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-1234567890空";
+  const centeredCells = [...out.matchAll(/number_(\d)_offset \+ row_shift \+ glyph_w \/ 2/g)];
+  if (
+    spec?.label === "微型電動二輪車" &&
+    out.includes(`row_shift = (${spec.plateW} - ${spec.cells[0]} - ${spec.cells.at(-1)} - glyph_w) / 2;`) &&
+    centeredCells.map(([, index]) => index).join("") === "1234567" &&
+    spec.cells.every((x, i) => x === spec.cells[0] + i * 29) &&
+    selections.map(([, char]) => char).join("") === "AB55678" &&
+    selections.every(([, , options]) => JSON.parse(options).join("") === expectedOptions) &&
+    out.includes('plate_color = "#FFFFFF";') &&
+    out.includes('text_color = "#009944";') &&
+    out.includes("plate_length = 220 * multiply;") &&
+    out.includes("plate_width = 120 * multiply;") &&
+    !/\bdot_(?:offset|bottom_y)\b/.test(out)
+  ) {
+    console.log("PASS micro electric two-wheeler size, colours, shared dropdowns and no fixed separator");
+  } else {
+    fail += 1;
+    console.log("FAIL micro electric two-wheeler spec invariant");
   }
 }
 

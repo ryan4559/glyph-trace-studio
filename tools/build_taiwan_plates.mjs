@@ -1,5 +1,5 @@
 // Regenerate the plate customizer .scad files — the three 1992 plates under
-// taiwan-1992/output/ and the three 新式 (2012, 3-4 七碼) plates under
+// taiwan-1992/output/ and the four 新式 (2012 onward) plates under
 // taiwan-2012/output/ — from taiwan-glyphs/traces.json (both eras share the
 // official-specification 2012 glyph set). The scripted alternative to downloading them from
 // taiwan-plate.html. Uses the same fixed constants as the tests; verify

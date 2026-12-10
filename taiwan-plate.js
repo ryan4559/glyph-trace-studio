@@ -1,4 +1,4 @@
-// Page module for taiwan-plate.html: glyph specimen grid + the six plate
+// Page module for taiwan-plate.html: glyph specimen grid + plate
 // customizer downloads. Shares the editor's storage, exporters and glyph
 // contract (naming + trace-set rules) instead of duplicating them.
 import { ProjectStore } from "./storage.js";

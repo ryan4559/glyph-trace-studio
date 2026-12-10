@@ -2,7 +2,7 @@ import { Exporters } from "./exporters.js";
 import { scadString } from "./scad-escape.js";
 
 // Taiwan license-plate customizer .scad generation. The 1992 (原型式)
-// generators preserve the original plate geometry; the 新式 (2012, 3-4 七碼)
+// generators preserve the original plate geometry; the 新式 (2012 onward)
 // generators reuse the same machinery with the new-style base. All plate
 // geometry lives in SPECS (1992) and SPECS_2012. Both eras use the official-
 // specification 2012 glyph set bundled under taiwan-glyphs/. Generated output
@@ -170,7 +170,7 @@ export const Plates = (() => {
     },
   ];
 
-  // 新式 (2012/民國101年起, 3-4 七碼) plate specs — same buildPlateScad
+  // 新式 (2012/民國101年起) plate specs — same buildPlateScad
   // machinery and the shared official-specification 2012 glyph set; only
   // layout + base differ. Base geometry (raised rim with a
   // recessed face, three 梅花 anti-counterfeit marks — 左右凹、中間凸 —
@@ -335,6 +335,42 @@ export const Plates = (() => {
         holes: "螺絲孔槽 (圓端全長 34×12, 中心 x=80/220, 中心距頂邊 18, 依 300×150 參考圖)",
       },
     },
+    {
+      filename: "taiwan 2022 license plate(micro electric two-wheeler).scad",
+      label: "微型電動二輪車",
+      title: "Taiwan 2022 (民國111年起) 220×120 微型電動二輪車號牌 (2 英文 + 5 數字)",
+      notes: ["白底綠字，無固定分隔點。"],
+      baseStyle: "2012",
+      plateW: 220,
+      plateH: 120,
+      // 除牌面長寬外，幾何比例依彰化監理站《微型電動二輪車專題報告》第 5 頁估算。
+      cornerR: 13,
+      glyphHeight: 50,
+      cells: [11, 40, 69, 98, 127, 156, 185],
+      centerRow: true,
+      cellSlider: [5, 0.5, 194.5],
+      dotW: 9,
+      dotH: 9,
+      glyphCenterY: 59,
+      recessInset: 5,
+      recessR: 8,
+      holes2012: [
+        [39.5, 100, 37, 8, 4],
+        [143.5, 100, 37, 8, 4],
+      ],
+      marks: { xs: [40, 110, 180], y: 21, plumR: 2.25, plumH: 3, starLen: 6, starW: 1.2 },
+      defaultNumber: "AB55678",
+      plateColor: "#FFFFFF",
+      // 取樣自彰化監理站樣式圖的綠字填色。
+      textColor: "#009944",
+      layoutComments: {
+        size: "車牌參數 (實牌尺寸 220×120; 圓角半徑依樣式圖估算)",
+        center: "字排中心距底邊 59mm (依樣式圖估算)",
+        dot: "選用的分隔點字模尺寸 9×9",
+        multiply: "尺寸倍數 (1倍寬為22cm)",
+        holes: "螺絲孔槽 (圓端全長 45×8, 中心 x=58/162, 中心距頂邊 16, 依樣式圖估算)",
+      },
+    },
   ];
 
   // Python f"{value:g}" for the short decimals used in SPECS.
@@ -471,9 +507,10 @@ export const Plates = (() => {
       lines.push(`// 第${CJK_ORDINALS[i - 1]}碼`);
       lines.push(`number_${i}_offset = ${num(spec.cells[i - 1])}; // ${slider(spec.cellSlider)}`);
     }
+    if (spec.dotOffset !== undefined) {
+      lines.push("// 分隔點", `dot_offset = ${num(spec.dotOffset)}; // ${slider(spec.dotSlider)}`);
+    }
     lines.push(
-      "// 分隔點",
-      `dot_offset = ${num(spec.dotOffset)}; // ${slider(spec.dotSlider)}`,
       "",
       "/* [鑰匙圈] */",
       "// 是否要鑰匙圈打孔",
@@ -540,9 +577,20 @@ export const Plates = (() => {
       `glyph_center_y = ${num(spec.glyphCenterY)};`,
       `// ${spec.layoutComments.dot}`,
       `dot_w = ${num(spec.dotW)};`,
-      `dot_h = ${num(spec.dotH)};`,
-      `dot_bottom_y = ${num(spec.dotBottomY)};`
+      `dot_h = ${num(spec.dotH)};`
     );
+    if (spec.dotOffset !== undefined) {
+      lines.push(`dot_bottom_y = ${num(spec.dotBottomY)};`);
+    }
+    if (spec.centerRow) {
+      // Use the default positions so adjusting one slider moves only that glyph.
+      const [first] = spec.cells;
+      const last = spec.cells.at(-1);
+      lines.push(
+        "// 依預設首尾字格與實際字模寬度置中，保留各碼獨立微調",
+        `row_shift = (${spec.plateW} - ${first} - ${last} - glyph_w) / 2;`
+      );
+    }
     return lines;
   }
 
@@ -551,22 +599,25 @@ export const Plates = (() => {
     const shifts = formatShifts(spec);
     for (let i = 1; i <= spec.cells.length; i += 1) {
       const shift = shifts.cells.has(i) ? ` + number_${i}_shift` : "";
+      const rowShift = spec.centerRow ? " + row_shift" : "";
       lines.push(
         `// 第${CJK_ORDINALS[i - 1]}碼`,
         "color(text_color)",
-        `translate([(number_${i}_offset${shift} + glyph_w / 2) * multiply, glyph_center_y * multiply, plate_height - glyph_depth])`,
+        `translate([(number_${i}_offset${shift}${rowShift} + glyph_w / 2) * multiply, glyph_center_y * multiply, plate_height - glyph_depth])`,
         "scale([multiply * glyph_scale, multiply * glyph_scale, multiply])",
         `glyph_by_char(plate_number_${i});`,
         ""
       );
     }
-    lines.push(
-      "// 分隔點",
-      "color(text_color)",
-      `translate([${shifts.dot ? "(dot_offset + dot_shift)" : "dot_offset"} * multiply, dot_bottom_y * multiply, plate_height - glyph_depth])`,
-      "cube([dot_w * multiply, dot_h * multiply, glyph_depth]);",
-      ""
-    );
+    if (spec.dotOffset !== undefined) {
+      lines.push(
+        "// 分隔點",
+        "color(text_color)",
+        `translate([${shifts.dot ? "(dot_offset + dot_shift)" : "dot_offset"} * multiply, dot_bottom_y * multiply, plate_height - glyph_depth])`,
+        "cube([dot_w * multiply, dot_h * multiply, glyph_depth]);",
+        ""
+      );
+    }
     if (spec.region) {
       lines.push(
         '// 地區標示; halign="center" 置中的是含尾端字距的總 advance 寬',
@@ -805,11 +856,13 @@ export const Plates = (() => {
     return lines;
   }
 
-  function dashModuleLines() {
+  function dashModuleLines(spec) {
     return [
       "module glyph_dash(h = 3) {",
       "    linear_extrude(height = h)",
-      "    // 抵消字高縮放，使最終尺寸與此車牌的固定分隔點一致",
+      spec.dotOffset === undefined
+        ? "    // 抵消字高縮放，維持自選分隔點的尺寸"
+        : "    // 抵消字高縮放，使最終尺寸與此車牌的固定分隔點一致",
       "    square([dot_w / glyph_scale, dot_h / glyph_scale], center = true);",
       "}",
     ];
@@ -830,9 +883,7 @@ export const Plates = (() => {
     lines = lines.concat(["", ""]);
     lines = lines.concat(baseLines(spec));
     lines = lines.concat(["", ""]);
-    lines = lines.concat(dispatchLines(opts));
-    lines = lines.concat(["", ""]);
-    lines = lines.concat(dashModuleLines());
+    lines = lines.concat(dispatchLines(opts), ["", ""], dashModuleLines(spec));
     lines = lines.concat(["", "// 字模 (自 Bezier 描邊取樣, 45×89 置中於原點)"]);
     for (const char of opts.chars) {
       lines.push("");
