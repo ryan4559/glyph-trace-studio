@@ -17,6 +17,13 @@ from the tracked `taiwan-glyphs/source/` files.
 
 ## Running and testing
 
+On Apple Silicon, run every OpenSCAD CLI command through
+`tools/openscad-arm64.sh`, including reviews, `--version`, and `--help`.
+Qt can abort at startup if a sandbox blocks `hw.optional.neon`. If the
+wrapper reports that check failed, request permission to run the same
+command outside the sandbox. If unavailable, report the skipped check.
+Do not launch OpenSCAD directly or fall back to Rosetta.
+
 ```sh
 python3 -m http.server 8765                # serve the repository root at http://localhost:8765/
 npm test                                  # run all five Node test scripts
