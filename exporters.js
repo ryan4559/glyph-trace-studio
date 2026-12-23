@@ -84,9 +84,51 @@ export const Exporters = (() => {
     return "[" + points.map(([x, y]) => `[${fmt(x)}, ${fmt(y)}]`).join(", ") + "]";
   }
 
+  function isInside([x, y], polygon) {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+      const [xi, yi] = polygon[i];
+      const [xj, yj] = polygon[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  // True for "one outline plus holes in it", the shape difference() can
+  // express. Separate strokes (i, 二) and islands inside holes (回) are not.
+  function isOutlineWithHoles(polygons) {
+    const [outline, ...holes] = polygons;
+    return holes.every(
+      (hole, index) =>
+        isInside(hole[0], outline) &&
+        holes.every((other, otherIndex) => otherIndex === index || !isInside(hole[0], other))
+    );
+  }
+
+  // One polygon() with several paths is filled even-odd, like the SVG export.
+  function scadPathsModule(polygons, opts) {
+    let start = 0;
+    const paths = polygons.map((polygon) => {
+      const indexes = polygon.map((_, index) => start + index);
+      start += polygon.length;
+      return `[${indexes.join(", ")}]`;
+    });
+    return [
+      `// ${opts.comment || "Generated from Bezier trace"}`,
+      `module ${opts.moduleName}(h = 3) {`,
+      "  linear_extrude(height = h)",
+      `    polygon(points = ${scadPoints(polygons.flat())}, paths = [${paths.join(", ")}]);`,
+      "}",
+      "",
+      `${opts.moduleName}();`,
+      "",
+    ].join("\n");
+  }
+
   function buildScad(contours, opts) {
     const name = opts.moduleName;
     const polygons = contours.map((contour) => sampleContour(contour, opts));
+    if (polygons.length > 1 && !isOutlineWithHoles(polygons)) return scadPathsModule(polygons, opts);
     const lines = [
       `// ${opts.comment || "Generated from Bezier trace"}`,
       "fudge = 0.1;",
